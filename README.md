@@ -1,94 +1,43 @@
-# EcoGuard AI – Environmental Impact Prediction & Decision Support Platform
+# EcoGuard AI — AI 07 Environmental Impact Prediction MVP
 
-EcoGuard AI is an AI-powered environmental impact prediction, route optimization, and decision-support system built for highway and infrastructure planning.
+A lean 24-hour hackathon MVP strictly aligned to **AI 07 (Environmental Impact Prediction of Infrastructure Projects)**.
 
-> **Advisory Disclaimer:** EcoGuard AI acts as an environmental decision-support and screening tool. It is **not** a replacement for legally required Environmental Impact Assessments (EIAs) or expert field inspections. When external satellite credentials or live PostgreSQL/PostGIS connections are unavailable, the platform runs in a clearly labelled **Demonstration Mode** using Rasterio-generated sample datasets.
+> **Mandatory Notice — Synthetic / Illustrative Demonstration Data:** All spatial corridors, consultant logs, Monte Carlo projections, and causal benchmarks use synthetic/illustrative data for demonstration. Outputs provide **preliminary decision support only** and do **not** constitute legal Environmental Impact Assessment (EIA) approvals.
 
-## Technology Stack
+## Lean Stack
 
-- **Frontend:** React, Tailwind CSS, Leaflet, Recharts
-- **Backend:** Python, FastAPI
-- **AI / ML:** Scikit-learn (Random Forest), XGBoost
-- **Explainable AI:** SHAP (`TreeExplainer`)
-- **Satellite Data & Imagery:** Google Earth Engine (`earthengine-api`), Sentinel-1 SAR, Sentinel-2 MSI, Landsat 8/9
-- **Geospatial Processing:** GeoPandas, Shapely, Rasterio, QGIS (`.qgs` + GeoJSON export)
-- **Database:** PostgreSQL with PostGIS (`schema.sql` + automatic local JSON fallback for standalone demo)
-- **PDF Reports:** ReportLab + Matplotlib
+- **Frontend:** React, Tailwind CSS, Leaflet, Recharts (`frontend/`)
+- **Backend:** Python, FastAPI, Uvicorn, Pydantic, Shapely, NumPy, Pandas, Scikit-learn, ReportLab, SQLite/JSON (`backend/`)
 
-## Project Structure
+## 5 Consolidated Pages
 
-```text
-EcoGuard/
-├── backend/
-│   ├── app/
-│   │   ├── ai_ml/
-│   │   │   ├── landcover_classifier.py   # Scikit-learn Random Forest 8-class classifier
-│   │   │   ├── risk_predictor.py         # XGBoost + Random Forest + SHAP TreeExplainer
-│   │   │   ├── change_detector.py        # Sentinel-2 NDVI & Sentinel-1 SAR change detection
-│   │   │   └── mitigation_engine.py      # Mitigations, Climate Sim, Biodiversity, IoT, Assistant
-│   │   ├── geospatial/
-│   │   │   ├── gis_engine.py             # GeoPandas & Shapely corridor overlays + Route Optimization
-│   │   │   └── qgis_integration.py       # QGIS (.qgs) project & GeoJSON layer exporter
-│   │   ├── satellite/
-│   │   │   └── gee_client.py             # Google Earth Engine + Rasterio GeoTIFF generator
-│   │   ├── reports/
-│   │   │   └── pdf_generator.py          # 15-section ReportLab + Matplotlib PDF generator
-│   │   ├── db/
-│   │   │   ├── schema.sql                # PostgreSQL + PostGIS spatial tables & GIST indexes
-│   │   │   └── database.py               # PostGIS DB manager + transparent local fallback
-│   │   ├── data/
-│   │   │   └── seed_data.py              # Initial sample highway projects & full pipeline runner
-│   │   ├── models/
-│   │   │   └── schemas.py                # Pydantic request/response schemas
-│   │   ├── config.py
-│   │   └── main.py                       # FastAPI REST API
-│   ├── requirements.txt
-│   └── .env.example
-└── frontend/
-    ├── src/
-    │   ├── api/client.js
-    │   ├── components/
-    │   │   ├── EcoMap.jsx
-    │   │   ├── Sidebar.jsx
-    │   │   ├── DashboardView.jsx
-    │   │   ├── NewProjectView.jsx
-    │   │   ├── BaselineAnalysisView.jsx
-    │   │   ├── RiskPredictionView.jsx
-    │   │   ├── SatelliteMonitoringView.jsx
-    │   │   ├── RouteOptimizationView.jsx
-    │   │   ├── ClimateBiodiversityViews.jsx
-    │   │   └── AdvancedModulesViews.jsx
-    │   ├── App.jsx
-    │   └── main.jsx
-    ├── package.json
-    └── vite.config.js
-```
+1. **Corridor Map & 3-Alignment Comparison:** Interactive Leaflet map comparing Alignments A, B, and C across toggleable spatial layers (agriculture, drainage, vegetation, settlements, groundwater), 10-year coupled projections with 90% Monte Carlo confidence intervals across all 5 metrics, live mitigation toggles, and Cost vs. Damage trade-offs.
+2. **Causal Impact vs. Association:** Difference-in-Differences (DiD) comparing 0–2 km corridor buffers vs. 5–10 km matched control zones to isolate true road impact from regional drought trends, plus Scikit-learn feature-attribution charts.
+3. **Consultant Data Harmonizer & Evidence Trace:** Harmonizes consultant reports, rainfall logs, and groundwater observations with mismatched dates & coverage, displaying a Data Freshness & Coverage Matrix and evidence trace links.
+4. **Climate Scenarios, Mitigations & PDF Report:** Normal/Heavy/Extreme rainfall scenario simulations (explicitly labelled as simulations, not forecasts), rule-linked mitigations, and downloadable ReportLab PDF reports.
+5. **Validation & Limitations:** Live benchmark from `backend/app/validation.py` testing 30 synthetic ground-truth historical corridor cases (Prediction RMSE, 90% Uncertainty Calibration Coverage, False-Causality Rejection Rate).
 
-## Setup & Running Locally
+## Quick Start
 
-### 1. Backend (FastAPI + AI/ML + Geospatial)
-
+### Backend
 ```powershell
 cd backend
-python -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
-copy .env.example .env   # Optional: configure PostgreSQL/PostGIS and Google Earth Engine credentials
 $env:PYTHONPATH = "."
 .\.venv\Scripts\python.exe -m uvicorn app.main:app --host 127.0.0.1 --port 8000
 ```
 
-### 2. Frontend (React + Tailwind + Leaflet + Recharts)
+Run standalone 30-case validation benchmark:
+```powershell
+cd backend
+$env:PYTHONPATH = "."
+.\.venv\Scripts\python.exe -m app.validation
+```
 
+### Frontend
 ```powershell
 cd frontend
 npm install
 npm run dev
 ```
-
-Open `http://localhost:5173` in your browser. Vite proxies `/api/*` requests directly to FastAPI at `http://127.0.0.1:8000`.
-
-### 3. Optional PostgreSQL + PostGIS & Google Earth Engine Setup
-
-- **PostgreSQL + PostGIS:** Create a database with `CREATE EXTENSION postgis;`, set `DATABASE_URL` in `backend/.env`, and EcoGuard AI will automatically apply `backend/app/db/schema.sql` and store `GEOMETRY(LineString, 4326)` routes in PostGIS.
-- **Google Earth Engine:** Set `GEE_PROJECT_ID` (and optionally `GEE_SERVICE_ACCOUNT` + `GEE_PRIVATE_KEY_PATH`) in `backend/.env` to query live Sentinel-1/2 and Landsat metadata.
-- **QGIS Desktop:** Open any generated `.qgs` file in `backend/app/data/qgis/<project_id>/` directly in QGIS Desktop to inspect all corridor and risk layers.
+Open `http://localhost:5173`.

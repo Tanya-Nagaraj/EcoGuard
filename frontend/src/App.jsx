@@ -1,138 +1,142 @@
 import React, { useEffect, useState } from 'react'
 import { api } from './api/client'
 import Sidebar from './components/Sidebar'
-import DashboardView from './components/DashboardView'
-import NewProjectView from './components/NewProjectView'
-import BaselineAnalysisView from './components/BaselineAnalysisView'
-import RiskPredictionView from './components/RiskPredictionView'
-import SatelliteMonitoringView from './components/SatelliteMonitoringView'
-import RouteOptimizationView from './components/RouteOptimizationView'
-import { ClimateSimulationView, BiodiversityView } from './components/ClimateBiodiversityViews'
-import {
-  RecommendationsView,
-  DigitalTwinView,
-  AssistantView,
-  ReportsView,
-  SettingsView,
-} from './components/AdvancedModulesViews'
+import CorridorMapPage from './components/CorridorMapPage'
+import CausalDidPage from './components/CausalDidPage'
+import HarmonizerPage from './components/HarmonizerPage'
+import ClimatePdfPage from './components/ClimatePdfPage'
+import ValidationPage from './components/ValidationPage'
 
 export default function App() {
-  const [activeSection, setActiveSection] = useState('dashboard')
+  const [activeSection, setActiveSection] = useState('corridor-map')
   const [sidebarOpen, setSidebarOpen] = useState(false)
-  const [dashboard, setDashboard] = useState(null)
-  const [systemHealth, setSystemHealth] = useState(null)
-  const [selectedProjectId, setSelectedProjectId] = useState('')
-  const [projectDetail, setProjectDetail] = useState(null)
+
+  const [alignmentId, setAlignmentId] = useState('A')
+  const [climateScenario, setClimateScenario] = useState('normal')
+  const [mitigations, setMitigations] = useState({
+    permeable_shoulders: false,
+    drainage_viaducts: false,
+    green_buffers: false,
+  })
+
+  const [overview, setOverview] = useState(null)
+  const [simResult, setSimResult] = useState(null)
+  const [didData, setDidData] = useState(null)
+  const [harmonizer, setHarmonizer] = useState(null)
+  const [validation, setValidation] = useState(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
 
-  const loadDashboard = async (preferredProjectId = null) => {
-    setLoading(true)
-    setError('')
-    try {
-      const [dash, health] = await Promise.all([api.dashboard(), api.health()])
-      setDashboard(dash)
-      setSystemHealth(health)
-      const firstId = preferredProjectId || selectedProjectId || dash.projects?.[0]?.id
-      if (firstId) {
-        setSelectedProjectId(firstId)
-        const detail = await api.getProject(firstId)
-        setProjectDetail(detail)
+  useEffect(() => {
+    let mounted = true
+    async function init() {
+      setLoading(true)
+      setError('')
+      try {
+        const [ov, harm, val] = await Promise.all([
+          api.corridorOverview(),
+          api.getHarmonizer(),
+          api.getValidation(),
+        ])
+        if (!mounted) return
+        setOverview(ov)
+        setHarmonizer(harm)
+        setValidation(val)
+      } catch (err) {
+        if (mounted) setError(err.message || 'Could not reach EcoGuard AI backend.')
+      } finally {
+        if (mounted) setLoading(false)
       }
+    }
+    init()
+    return () => {
+      mounted = false
+    }
+  }, [])
+
+  const runSimulation = async (alnId, clim, mits) => {
+    try {
+      const payload = {
+        alignment_id: alnId,
+        climate_scenario: clim,
+        mitigations: mits,
+      }
+      const [sim, did] = await Promise.all([
+        api.simulateCorridor(payload),
+        api.causalDid(payload),
+      ])
+      setSimResult(sim)
+      setDidData(did)
     } catch (err) {
-      setError(err.message || 'Could not reach EcoGuard AI FastAPI backend.')
-    } finally {
-      setLoading(false)
+      setError(err.message || 'Simulation error.')
     }
   }
 
   useEffect(() => {
-    loadDashboard()
-  }, [])
+    runSimulation(alignmentId, climateScenario, mitigations)
+  }, [alignmentId, climateScenario, mitigations])
 
-  const handleSelectProject = async (pid) => {
-    setSelectedProjectId(pid)
-    try {
-      const detail = await api.getProject(pid)
-      setProjectDetail(detail)
-    } catch (err) {
-      setError(err.message)
-    }
+  const handleToggleMitigation = (key) => {
+    setMitigations((prev) => ({ ...prev, [key]: !prev[key] }))
   }
 
-  const handleProjectCreated = async (createdResult) => {
-    const newId = createdResult?.project?.id
-    await loadDashboard(newId)
-    setActiveSection('baseline')
+  const handleHarmonizerUpdated = (updated) => {
+    setHarmonizer(updated)
+    runSimulation(alignmentId, climateScenario, mitigations)
   }
 
-  const isDemo =
-    projectDetail?.analysis?.is_demonstration_data ??
-    !systemHealth?.satellite?.gee_connected
-
-  const renderSection = () => {
-    if (loading && !dashboard) {
+  const renderPage = () => {
+    if (loading && !overview) {
       return (
-        <div className="p-12 text-center text-sm text-eco-800 font-medium">
-          Loading EcoGuard AI environmental models and spatial workspace...
+        <div className="p-12 text-center text-sm font-medium text-eco-800">
+          Loading EcoGuard AI (AI 07) corridor models and validation benchmark...
         </div>
       )
     }
-    if (error && !dashboard) {
+    if (error && !overview) {
       return (
-        <div className="p-6 rounded-xl bg-red-50 border border-red-200 text-sm text-red-800 space-y-2">
-          <div className="font-bold">Backend Connection Error</div>
-          <div>{error}</div>
-          <button
-            onClick={() => loadDashboard()}
-            className="px-3 py-1.5 bg-red-700 text-white rounded-md text-xs font-semibold"
-          >
-            Retry Connection
-          </button>
+        <div className="p-6 rounded-xl bg-red-50 border border-red-200 text-sm text-red-800">
+          <strong>Backend Connection Error:</strong> {error}
         </div>
       )
     }
 
     switch (activeSection) {
-      case 'dashboard':
+      case 'corridor-map':
         return (
-          <DashboardView
-            dashboard={dashboard}
-            onSelectProject={handleSelectProject}
-            onNavigate={setActiveSection}
+          <CorridorMapPage
+            overview={overview}
+            simResult={simResult}
+            alignmentId={alignmentId}
+            onSelectAlignment={setAlignmentId}
+            mitigations={mitigations}
+            onToggleMitigation={handleToggleMitigation}
+            climateScenario={climateScenario}
           />
         )
-      case 'new-project':
-        return <NewProjectView onProjectCreated={handleProjectCreated} />
-      case 'baseline':
-        return <BaselineAnalysisView projectDetail={projectDetail} />
-      case 'risk':
-        return <RiskPredictionView projectDetail={projectDetail} />
-      case 'satellite':
-        return <SatelliteMonitoringView projectDetail={projectDetail} />
-      case 'routes':
+      case 'causal-did':
+        return <CausalDidPage didData={didData} />
+      case 'harmonizer':
         return (
-          <RouteOptimizationView
-            projectDetail={projectDetail}
-            onRoutesUpdated={(routes) =>
-              setProjectDetail((prev) => (prev ? { ...prev, routes } : prev))
-            }
+          <HarmonizerPage
+            harmonizer={harmonizer}
+            onHarmonizerUpdated={handleHarmonizerUpdated}
           />
         )
-      case 'climate':
-        return <ClimateSimulationView projectDetail={projectDetail} />
-      case 'biodiversity':
-        return <BiodiversityView projectDetail={projectDetail} />
-      case 'recommendations':
-        return <RecommendationsView projectDetail={projectDetail} />
-      case 'digital-twin':
-        return <DigitalTwinView projectDetail={projectDetail} />
-      case 'assistant':
-        return <AssistantView projectDetail={projectDetail} />
-      case 'reports':
-        return <ReportsView projectDetail={projectDetail} />
-      case 'settings':
-        return <SettingsView systemHealth={systemHealth} onRefresh={() => loadDashboard()} />
+      case 'climate-pdf':
+        return (
+          <ClimatePdfPage
+            overview={overview}
+            simResult={simResult}
+            alignmentId={alignmentId}
+            climateScenario={climateScenario}
+            onSelectScenario={setClimateScenario}
+            mitigations={mitigations}
+            onToggleMitigation={handleToggleMitigation}
+          />
+        )
+      case 'validation':
+        return <ValidationPage validation={validation} />
       default:
         return null
     }
@@ -148,7 +152,7 @@ export default function App() {
       />
 
       <div className="flex-1 flex flex-col min-w-0">
-        {/* Top Bar */}
+        {/* Global Mandatory Labels & Alignment Switcher */}
         <header className="sticky top-0 z-20 bg-white border-b border-emerald-100 px-4 lg:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3">
             <button
@@ -158,47 +162,31 @@ export default function App() {
               ☰ Menu
             </button>
             <div className="flex items-center gap-2">
-              <span className="text-xs font-semibold text-slate-500">Active Project:</span>
+              <span className="text-xs font-semibold text-slate-500">Alignment:</span>
               <select
-                value={selectedProjectId}
-                onChange={(e) => handleSelectProject(e.target.value)}
-                className="rounded-lg border border-emerald-200 bg-emerald-50/50 px-3 py-1.5 text-xs font-bold text-eco-950 max-w-xs sm:max-w-md"
+                value={alignmentId}
+                onChange={(e) => setAlignmentId(e.target.value)}
+                className="rounded-lg border border-emerald-200 bg-emerald-50/60 px-3 py-1.5 text-xs font-bold text-eco-950"
               >
-                {(dashboard?.projects || []).map((p) => (
-                  <option key={p.id} value={p.id}>
-                    {p.name} ({p.overall_risk} Risk)
-                  </option>
-                ))}
+                <option value="A">Alignment A — Direct Valley (Low Cost / High Impact)</option>
+                <option value="B">Alignment B — Moderate Bypass</option>
+                <option value="C">Alignment C — Eco-Aligned Ridge (Higher Cost / Low Impact)</option>
               </select>
             </div>
           </div>
 
-          <div className="flex items-center gap-2.5 text-xs">
-            <span
-              className={`px-2.5 py-1 rounded-full font-semibold border ${
-                isDemo
-                  ? 'bg-amber-50 text-amber-900 border-amber-200'
-                  : 'bg-emerald-50 text-eco-800 border-emerald-200'
-              }`}
-            >
-              {isDemo ? 'Demonstration Mode (Sample Datasets)' : 'Live Satellite Mode'}
+          <div className="flex flex-wrap items-center gap-2 text-xs">
+            <span className="px-2.5 py-1 rounded-full bg-amber-50 text-amber-900 border border-amber-300 font-bold">
+              Synthetic / Illustrative Demonstration Data
             </span>
-            {selectedProjectId && (
-              <a
-                href={api.pdfUrl(selectedProjectId)}
-                target="_blank"
-                rel="noreferrer"
-                className="hidden sm:inline-block px-3 py-1.5 rounded-lg bg-eco-700 hover:bg-eco-800 text-white font-semibold"
-              >
-                Export PDF
-              </a>
-            )}
+            <span className="hidden md:inline-block px-2.5 py-1 rounded-full bg-slate-100 text-slate-700 border border-slate-200 font-medium">
+              Preliminary decision support · Not a legal EIA approval
+            </span>
           </div>
         </header>
 
-        {/* Main Content */}
         <main className="flex-1 p-4 lg:p-6 max-w-7xl w-full mx-auto">
-          {renderSection()}
+          {renderPage()}
         </main>
       </div>
     </div>

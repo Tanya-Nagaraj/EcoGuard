@@ -21,28 +21,23 @@ async function request(path, options = {}) {
 
 export const api = {
   health: () => request('/health'),
-  dashboard: () => request('/dashboard'),
-  listProjects: () => request('/projects'),
-  getProject: (id) => request(`/projects/${id}`),
-  createProject: (payload) =>
-    request('/projects', { method: 'POST', body: JSON.stringify(payload) }),
-  compareRoutes: (id, payload) =>
-    request(`/projects/${id}/routes/compare`, {
-      method: 'POST',
-      body: JSON.stringify(payload),
-    }),
-  simulateClimate: (id, scenario) =>
-    request(`/projects/${id}/climate-simulate`, {
-      method: 'POST',
-      body: JSON.stringify({ scenario }),
-    }),
-  askAssistant: (id, question) =>
-    request(`/projects/${id}/assistant`, {
-      method: 'POST',
-      body: JSON.stringify({ question }),
-    }),
-  getSettings: () => request('/settings'),
-  updateSettings: (payload) =>
-    request('/settings', { method: 'POST', body: JSON.stringify(payload) }),
-  pdfUrl: (id) => `${API_BASE}/projects/${id}/report/pdf`,
+  corridorOverview: () => request('/corridor/overview'),
+  simulateCorridor: (payload) =>
+    request('/corridor/simulate', { method: 'POST', body: JSON.stringify(payload) }),
+  causalDid: (payload) =>
+    request('/causal/did', { method: 'POST', body: JSON.stringify(payload) }),
+  getHarmonizer: () => request('/harmonizer'),
+  addHarmonizerRecord: (payload) =>
+    request('/harmonizer/records', { method: 'POST', body: JSON.stringify(payload) }),
+  getValidation: () => request('/validation'),
+  pdfUrl: ({ alignmentId, climateScenario, mitigations }) => {
+    const params = new URLSearchParams({
+      alignment_id: alignmentId,
+      climate_scenario: climateScenario,
+      permeable_shoulders: String(Boolean(mitigations.permeable_shoulders)),
+      drainage_viaducts: String(Boolean(mitigations.drainage_viaducts)),
+      green_buffers: String(Boolean(mitigations.green_buffers)),
+    })
+    return `${API_BASE}/report/pdf?${params.toString()}`
+  },
 }
