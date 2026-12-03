@@ -1,0 +1,95 @@
+{
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "id": "0",
+      "type": "Feature",
+      "properties": {
+        "name": "Northern Canopy Reserve",
+        "habitat_type": "Dense Mixed Forest",
+        "sensitivity": "High"
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              91.59852000000001,
+              26.2144
+            ],
+            [
+              91.64892,
+              26.2167
+            ],
+            [
+              91.65564,
+              26.2489
+            ],
+            [
+              91.60524,
+              26.2466
+            ],
+            [
+              91.59852000000001,
+              26.2144
+            ]
+          ]
+        ]
+      },
+      "bbox": [
+        91.59852000000001,
+        26.2144,
+        91.65564,
+        26.2489
+      ]
+    },
+    {
+      "id": "1",
+      "type": "Feature",
+      "properties": {
+        "name": "Eastern Woodland Block",
+        "habitat_type": "Riparian Woodland",
+        "sensitivity": "Medium-High"
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              91.67244,
+              26.2213
+            ],
+            [
+              91.72283999999999,
+              26.219
+            ],
+            [
+              91.71947999999999,
+              26.2512
+            ],
+            [
+              91.6758,
+              26.25005
+            ],
+            [
+              91.67244,
+              26.2213
+            ]
+          ]
+        ]
+      },
+      "bbox": [
+        91.67244,
+        26.219,
+        91.72283999999999,
+        26.2512
+      ]
+    }
+  ],
+  "bbox": [
+    91.59852000000001,
+    26.2144,
+    91.72283999999999,
+    26.2512
+  ]
+}

@@ -1,0 +1,10 @@
+node_modules/
+venv/
+.venv/
+__pycache__/
+.env
+dist/
+build/
+*.pyc
+# Generated cache
+backend/app/data/mpl_cache/
